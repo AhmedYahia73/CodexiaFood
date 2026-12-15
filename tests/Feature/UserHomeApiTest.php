@@ -333,3 +333,33 @@ test('public user can search addons by search key', function () {
 
     expect($noMatchResponse->json('data'))->toHaveCount(0);
 });
+
+test('public user can get menu qr code as base64 without auth', function () {
+    $response = $this->getJson('/api/user/menu/qr')
+        ->assertStatus(200)
+        ->assertJson([
+            'status' => true,
+            'data' => [
+                'url' => url('/menu'),
+            ],
+        ]);
+
+    $qrBase64 = $response->json('data.qr_base64');
+
+    expect($qrBase64)->toStartWith('data:image/svg+xml;base64,');
+
+    $decodedSvg = base64_decode(str_replace('data:image/svg+xml;base64,', '', $qrBase64), true);
+
+    expect($decodedSvg)->not->toBeFalse()
+        ->and($decodedSvg)->toContain('<svg');
+});
+
+test('public user menu qr endpoint validates size parameter', function () {
+    $this->getJson('/api/user/menu/qr?size=300')
+        ->assertStatus(200)
+        ->assertJsonPath('data.url', url('/menu'));
+
+    $this->getJson('/api/user/menu/qr?size=10')
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['size']);
+});

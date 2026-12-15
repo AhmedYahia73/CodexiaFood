@@ -90,12 +90,20 @@ class QrCodeService
     }
 
     /**
+     * Generate base64 data URI for any target URL QR code without saving to server.
+     */
+    public function generateUrlQrBase64(string $targetUrl, int $size = 250): string
+    {
+        $svg = (string) QrCode::size($size)->generate($targetUrl);
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
+    }
+
+    /**
      * Generate base64 data URI for order QR code without saving to server.
      */
     public function generateOrderQrBase64(Order|string $order, int $size = 250): string
     {
-        $svg = $this->generateOrderQrSvg($order, $size);
-
-        return 'data:image/svg+xml;base64,'.base64_encode($svg);
+        return $this->generateUrlQrBase64($this->getOrderTrackingUrl($order), $size);
     }
 }

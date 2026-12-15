@@ -435,6 +435,7 @@ Route::prefix('user')->group(function () {
     Route::get('business-setup', [UserHomeController::class, 'businessSetup']);
     Route::get('banners', [UserHomeController::class, 'banners']);
     Route::get('menu', [UserHomeController::class, 'menu']);
+    Route::get('menu/qr', [UserHomeController::class, 'menuQr']);
     Route::get('payment-methods', [UserOrderController::class, 'paymentMethods']);
 
     Route::delete('cart/clear', [UserCartController::class, 'clear']);

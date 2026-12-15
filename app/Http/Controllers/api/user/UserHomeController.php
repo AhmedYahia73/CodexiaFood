@@ -10,13 +10,15 @@ use App\Models\BusinessSetup;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\PriceCalculatorService;
+use App\Services\QrCodeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class UserHomeController extends Controller
 {
     public function __construct(
-        protected PriceCalculatorService $priceCalculator
+        protected PriceCalculatorService $priceCalculator,
+        protected QrCodeService $qrCodeService
     ) {}
 
     private function getLocale(Request $request): string
@@ -447,6 +449,35 @@ class UserHomeController extends Controller
         return response()->json([
             'status' => true,
             'data' => $menuUrls,
+        ]);
+    }
+
+    /**
+     * Get QR code as base64 data URI for the public menu URL.
+     */
+    public function menuQr(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            /**
+             * QR code size in pixels.
+             *
+             * @var int|null
+             *
+             * @example 250
+             */
+            'size' => 'sometimes|nullable|integer|min:100|max:1000',
+        ]);
+
+        $targetUrl = url('/menu');
+        $size = (int) ($validated['size'] ?? 250);
+        $qrBase64 = $this->qrCodeService->generateUrlQrBase64($targetUrl, $size);
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'url' => $targetUrl,
+                'qr_base64' => $qrBase64,
+            ],
         ]);
     }
 
