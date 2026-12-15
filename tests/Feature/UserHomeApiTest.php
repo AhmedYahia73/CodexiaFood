@@ -334,13 +334,24 @@ test('public user can search addons by search key', function () {
     expect($noMatchResponse->json('data'))->toHaveCount(0);
 });
 
-test('public user can get menu qr code as base64 without auth', function () {
+test('public user can get menu qr code as base64 without auth using table_order_url', function () {
+    BusinessSetup::create([
+        'name' => 'Test Restaurant',
+        'phone' => '01012345678',
+        'face' => 'https://facebook.com/test',
+        'instagram' => 'https://instagram.com/test',
+        'whats' => '01012345678',
+        'logo' => 'business_setup/logo.png',
+        'description' => 'Test description',
+        'table_order_url' => 'https://menu.mazoom.online',
+    ]);
+
     $response = $this->getJson('/api/user/menu/qr')
         ->assertStatus(200)
         ->assertJson([
             'status' => true,
             'data' => [
-                'url' => url('/menu'),
+                'url' => 'https://menu.mazoom.online/menu',
             ],
         ]);
 
@@ -362,4 +373,26 @@ test('public user menu qr endpoint validates size parameter', function () {
     $this->getJson('/api/user/menu/qr?size=10')
         ->assertStatus(422)
         ->assertJsonValidationErrors(['size']);
+});
+
+test('public user can get pdf menu link without auth', function () {
+    BusinessSetup::create([
+        'name' => 'Test Restaurant',
+        'phone' => '01012345678',
+        'face' => 'https://facebook.com/test',
+        'instagram' => 'https://instagram.com/test',
+        'whats' => '01012345678',
+        'logo' => 'business_setup/logo.png',
+        'description' => 'Test description',
+        'pdf_menu' => 'business_setup/menu.pdf',
+    ]);
+
+    $this->getJson('/api/user/menu/pdf')
+        ->assertStatus(200)
+        ->assertJson([
+            'status' => true,
+            'data' => [
+                'pdf_menu' => url('storage/business_setup/menu.pdf'),
+            ],
+        ]);
 });

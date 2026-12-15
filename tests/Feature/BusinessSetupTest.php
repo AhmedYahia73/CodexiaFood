@@ -477,3 +477,54 @@ test('admin can append a new image to existing menu images without replacing the
     Storage::disk('public')->assertExists($firstImagePath);
     Storage::disk('public')->assertExists($freshMenu[1]);
 });
+
+test('admin can upload pdf_menu and updating it deletes the old file', function () {
+    Storage::fake('public');
+
+    $firstPdf = UploadedFile::fake()->create('menu_v1.pdf', 100, 'application/pdf');
+    $logoFile = UploadedFile::fake()->image('logo.png');
+
+    $createResponse = $this->withHeader('Authorization', 'Bearer '.$this->token)
+        ->postJson('/api/admin/business-setup', [
+            'name' => 'مطعم PDF',
+            'phone' => '01012345678',
+            'face' => 'https://facebook.com/test',
+            'instagram' => 'https://instagram.com/test',
+            'whats' => '01012345678',
+            'logo' => $logoFile,
+            'description' => 'وصف',
+            'pdf_menu' => $firstPdf,
+        ]);
+
+    $createResponse->assertStatus(200);
+
+    $setup = BusinessSetup::first();
+    $oldPdfPath = $setup->pdf_menu;
+    expect($oldPdfPath)->not->toBeNull();
+    Storage::disk('public')->assertExists($oldPdfPath);
+    $createResponse->assertJsonPath('data.pdf_menu', url('storage/'.$oldPdfPath));
+
+    $secondPdf = UploadedFile::fake()->create('menu_v2.pdf', 120, 'application/pdf');
+
+    $updateResponse = $this->withHeader('Authorization', 'Bearer '.$this->token)
+        ->postJson('/api/admin/business-setup/'.$setup->id, [
+            'name' => 'مطعم PDF',
+            'phone' => '01012345678',
+            'face' => 'https://facebook.com/test',
+            'instagram' => 'https://instagram.com/test',
+            'whats' => '01012345678',
+            'logo' => $setup->logo,
+            'description' => 'وصف',
+            'pdf_menu' => $secondPdf,
+        ]);
+
+    $updateResponse->assertStatus(200);
+
+    $newPdfPath = $setup->fresh()->pdf_menu;
+    expect($newPdfPath)->not->toBeNull()
+        ->and($newPdfPath)->not->toBe($oldPdfPath);
+
+    Storage::disk('public')->assertMissing($oldPdfPath);
+    Storage::disk('public')->assertExists($newPdfPath);
+    $updateResponse->assertJsonPath('data.pdf_menu', url('storage/'.$newPdfPath));
+});

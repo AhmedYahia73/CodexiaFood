@@ -29,6 +29,7 @@ class BusinessSetup extends Model
         'price_gift',
         'dinein_tax',
         'menu',
+        'pdf_menu',
     ];
 
     protected $attributes = [

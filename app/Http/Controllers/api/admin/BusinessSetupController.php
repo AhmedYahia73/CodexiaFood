@@ -138,6 +138,15 @@ class BusinessSetupController extends Controller
              */
             'delete_menu' => 'sometimes|nullable|array',
             'delete_menu.*' => 'nullable',
+
+            /**
+             * PDF menu file (or existing file path/URL).
+             *
+             * @var UploadedFile|string|null
+             */
+            'pdf_menu' => $request->hasFile('pdf_menu')
+                ? 'sometimes|nullable|file|mimes:pdf|max:20480'
+                : 'sometimes|nullable|string|max:255',
         ]);
 
         $logoPath = null;
@@ -179,6 +188,28 @@ class BusinessSetupController extends Controller
 
         if ($logoPath !== null) {
             $data['logo'] = $logoPath;
+        }
+
+        if ($request->hasFile('pdf_menu')) {
+            if ($setup && $setup->pdf_menu) {
+                $data['pdf_menu'] = $this->update_image($request, $setup->pdf_menu, 'pdf_menu', 'business_setup');
+            } else {
+                $data['pdf_menu'] = $this->upload($request, 'pdf_menu', 'business_setup');
+            }
+        } elseif (array_key_exists('pdf_menu', $validated)) {
+            $pdfInput = $validated['pdf_menu'];
+            if (is_null($pdfInput) || trim((string) $pdfInput) === '') {
+                if ($setup && $setup->pdf_menu) {
+                    $this->deleteImage($setup->pdf_menu);
+                }
+                $data['pdf_menu'] = null;
+            } elseif (is_string($pdfInput)) {
+                if (str_contains($pdfInput, '/storage/')) {
+                    $data['pdf_menu'] = ltrim(substr($pdfInput, strpos($pdfInput, '/storage/') + strlen('/storage/')), '/');
+                } else {
+                    $data['pdf_menu'] = $pdfInput;
+                }
+            }
         }
 
         $currentMenu = ($setup && is_array($setup->menu)) ? $setup->menu : [];

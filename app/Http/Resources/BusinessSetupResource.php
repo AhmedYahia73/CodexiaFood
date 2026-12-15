@@ -14,14 +14,8 @@ class BusinessSetupResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $logoUrl = null;
-        if ($this->logo) {
-            if (str_starts_with($this->logo, 'http://') || str_starts_with($this->logo, 'https://')) {
-                $logoUrl = $this->logo;
-            } else {
-                $logoUrl = url('storage/'.ltrim($this->logo, '/'));
-            }
-        }
+        $logoUrl = $this->formatStorageUrl($this->logo);
+        $pdfMenuUrl = $this->formatStorageUrl($this->pdf_menu);
 
         $menuUrls = null;
         if (is_array($this->menu)) {
@@ -30,11 +24,7 @@ class BusinessSetupResource extends JsonResource
                 if (! is_string($item) || trim($item) === '') {
                     continue;
                 }
-                if (str_starts_with($item, 'http://') || str_starts_with($item, 'https://')) {
-                    $menuUrls[] = $item;
-                } else {
-                    $menuUrls[] = url('storage/'.ltrim($item, '/'));
-                }
+                $menuUrls[] = $this->formatStorageUrl($item);
             }
         }
 
@@ -49,6 +39,8 @@ class BusinessSetupResource extends JsonResource
             'raw_logo' => $this->logo,
             'menu' => $menuUrls,
             'raw_menu' => $this->menu,
+            'pdf_menu' => $pdfMenuUrl,
+            'raw_pdf_menu' => $this->pdf_menu,
             'description' => $this->description,
             'branch_cover' => (float) ($this->branch_cover ?? 5.00),
             'start_day' => $this->start_day ? substr((string) $this->start_day, 0, 5) : '09:00',
@@ -63,5 +55,21 @@ class BusinessSetupResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Format a stored path or external URL into a public URL.
+     */
+    private function formatStorageUrl(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        return url('storage/'.ltrim($path, '/'));
     }
 }

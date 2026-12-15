@@ -453,6 +453,32 @@ class UserHomeController extends Controller
     }
 
     /**
+     * Get PDF menu link for public users.
+     */
+    public function pdfMenu(Request $request): JsonResponse
+    {
+        $request->validate([
+            /**
+             * Response language ('ar' or 'en').
+             *
+             * @var string|null
+             *
+             * @example "ar"
+             */
+            'lang' => 'sometimes|nullable|string|in:ar,en',
+        ]);
+
+        $businessSetup = BusinessSetup::first();
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'pdf_menu' => $this->formatImageUrl($businessSetup?->pdf_menu),
+            ],
+        ]);
+    }
+
+    /**
      * Get QR code as base64 data URI for the public menu URL.
      */
     public function menuQr(Request $request): JsonResponse
@@ -468,7 +494,9 @@ class UserHomeController extends Controller
             'size' => 'sometimes|nullable|integer|min:100|max:1000',
         ]);
 
-        $targetUrl = url('/menu');
+        $businessSetup = BusinessSetup::first();
+        $baseUrl = rtrim((string) ($businessSetup?->table_order_url ?? ''), '/');
+        $targetUrl = $baseUrl !== '' ? "{$baseUrl}/menu" : url('/menu');
         $size = (int) ($validated['size'] ?? 250);
         $qrBase64 = $this->qrCodeService->generateUrlQrBase64($targetUrl, $size);
 
